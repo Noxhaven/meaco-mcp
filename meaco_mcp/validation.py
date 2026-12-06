@@ -1,18 +1,31 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
+
+from pydantic import Field, StrictBool, StrictInt
+
+from meaco_mcp.dps import MODE_TO_DPS
 
 ModeInput = Literal["smart_humidity", "laundry", "night", "purify"]
+BoolInput = StrictBool
+HumidityInput = Annotated[StrictInt, Field(ge=35, le=70, multiple_of=5)]
+TimerHoursInput = Annotated[StrictInt, Field(ge=0, le=24)]
 
-VALID_MODES = frozenset({"smart_humidity", "laundry", "night", "purify"})
+VALID_MODES: frozenset[str] = frozenset(MODE_TO_DPS)
 
 
 class ValidationError(ValueError):
     pass
 
 
+def parse_bool(value: bool, label: str = "value") -> bool:
+    if not isinstance(value, bool):
+        raise ValidationError(f"{label} must be a boolean (true or false)")
+    return value
+
+
 def parse_target_humidity(percent: int) -> int:
-    if not isinstance(percent, int):
+    if isinstance(percent, bool) or not isinstance(percent, int):
         raise ValidationError(
             "target humidity must be an integer percent between 35 and 70 "
             "(use a multiple of 5, e.g. 40, 45, 50)"
@@ -44,7 +57,7 @@ def parse_mode(mode: str) -> str:
 
 
 def parse_timer_hours(hours: int, label: str = "timer") -> int:
-    if not isinstance(hours, int):
+    if isinstance(hours, bool) or not isinstance(hours, int):
         raise ValidationError(
             f"{label} hours must be an integer 0–24 (0 cancels the timer)"
         )

@@ -10,6 +10,7 @@ from meaco_mcp import device as device_mod
 from meaco_mcp.dps import MODE_TO_DPS
 from meaco_mcp.status import map_status
 from meaco_mcp.validation import (
+    parse_bool,
     parse_mode,
     parse_target_humidity,
     parse_timer_hours,
@@ -64,8 +65,9 @@ class MeacoController:
         return self._run_with_retry(_read)
 
     def set_power_sync(self, on: bool) -> str:
-        self._run_with_retry(lambda dev: device_mod.set_power(dev, on))
-        return f"power {'on' if on else 'off'}"
+        flag = parse_bool(on, "power")
+        self._run_with_retry(lambda dev: device_mod.set_power(dev, flag))
+        return f"power {'on' if flag else 'off'}"
 
     def set_mode_sync(self, mode: str) -> str:
         key = parse_mode(mode)
@@ -79,8 +81,9 @@ class MeacoController:
         return f"target humidity set to {value}%"
 
     def set_child_lock_sync(self, on: bool) -> str:
-        self._run_with_retry(lambda dev: device_mod.set_child_lock(dev, on))
-        return f"child lock {'on' if on else 'off'}"
+        flag = parse_bool(on, "child_lock")
+        self._run_with_retry(lambda dev: device_mod.set_child_lock(dev, flag))
+        return f"child lock {'on' if flag else 'off'}"
 
     def set_off_timer_sync(self, hours: int) -> str:
         h = parse_timer_hours(hours, "off_timer")
