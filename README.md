@@ -41,7 +41,6 @@ cp .env.example .env   # set MCP_AUTH_TOKEN and MEACO_DEVICES_FILE
 ### macOS (Homebrew + LaunchAgent)
 
 ```bash
-chmod +x mac-setup.sh call.sh run-mac.sh run.sh
 ./mac-setup.sh
 # launchctl load -w ~/Library/LaunchAgents/com.noxhaven.meaco-mcp.plist
 ```
