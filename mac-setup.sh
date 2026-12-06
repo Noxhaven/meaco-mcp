@@ -77,6 +77,6 @@ cat >"$PLIST" <<EOF
 EOF
 echo "Venv ready. LaunchAgent written to $PLIST"
 echo "Load with: launchctl load -w \"$PLIST\""
-if [[ -x "${ROOT}/macos/install-local-network-app.sh" ]]; then
-  "${ROOT}/macos/install-local-network-app.sh" || true
+if [[ -f "${ROOT}/macos/install-local-network-app.sh" ]]; then
+  bash "${ROOT}/macos/install-local-network-app.sh"
 fi
