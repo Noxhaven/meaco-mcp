@@ -42,7 +42,11 @@ def map_status(payload: dict[str, Any]) -> dict[str, Any]:
     on_timer = normalize_timer_read(dps.get(DPS_ON_TIMER))
     result: dict[str, Any] = {
         "power": bool(dps.get(DPS_POWER)),
-        "mode": MODE_FRIENDLY.get(mode_key, dps.get(DPS_MODE)),
+        "mode": (
+            MODE_FRIENDLY[mode_key]
+            if mode_key is not None and mode_key in MODE_FRIENDLY
+            else dps.get(DPS_MODE)
+        ),
         "mode_key": mode_key,
         "target_humidity_percent": dps.get(DPS_TARGET_HUMIDITY),
         "current_humidity_percent": dps.get(DPS_CURRENT_HUMIDITY),
