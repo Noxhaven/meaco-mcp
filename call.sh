@@ -42,12 +42,33 @@ for t in data.get("result", {}).get("tools", []):
 fi
 
 TOOL="${1:?Usage: call.sh [--list] | call.sh <tool> [json-args]}"
-# ${2:-{}} is wrong in bash: when $2 is already "{}", a leftover "}" is appended.
-if [[ -n "${2:-}" ]]; then
-  ARGS="$2"
-else
-  ARGS="{}"
-fi
+RAW_ARGS="${2:-}"
+PAYLOAD="$(python3 - "$TOOL" "$RAW_ARGS" <<'PY'
+import json, sys
+
+tool, raw_args = sys.argv[1], sys.argv[2]
+if raw_args == "":
+    args = {}
+else:
+    try:
+        args = json.loads(raw_args)
+    except json.JSONDecodeError as exc:
+        sys.exit(f"Invalid JSON arguments: {exc}")
+    if not isinstance(args, dict):
+        sys.exit("JSON arguments must be an object, e.g. '{\"on\": true}'")
+
+print(
+    json.dumps(
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": tool, "arguments": args},
+        }
+    )
+)
+PY
+)"
 mcp_initialize
-mcp_post "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"${TOOL}\",\"arguments\":${ARGS}}}"
+mcp_post "$PAYLOAD"
 echo
