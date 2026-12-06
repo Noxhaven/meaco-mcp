@@ -3,13 +3,13 @@ from __future__ import annotations
 import asyncio
 import time
 import threading
-from typing import Any, Callable, TypeVar
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from meaco_mcp import device as device_mod
 from meaco_mcp.dps import MODE_TO_DPS
 from meaco_mcp.status import map_status
 from meaco_mcp.validation import (
-    ValidationError,
     parse_mode,
     parse_target_humidity,
     parse_timer_hours,
