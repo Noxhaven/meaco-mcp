@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "meaco-mcp"
+version = "0.1.0"
+description = "MCP server for Meaco Arete Two 20L dehumidifier over local Tuya (tinytuya)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "mcp>=2.3.0",
+    "click>=8.1.0",
+    "uvicorn[standard]>=0.30.0",
+    "starlette>=0.37.0",
+    "tinytuya>=1.15.0",
+    "pycryptodome>=3.20.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "httpx>=0.27.0",
+    "build>=1.0.0",
+]
+
+[project.scripts]
+meaco-mcp = "meaco_mcp.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["meaco_mcp"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

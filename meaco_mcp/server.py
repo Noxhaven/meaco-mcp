@@ -1,0 +1,129 @@
+from __future__ import annotations
+
+import os
+from typing import Any
+
+from mcp.server.mcpserver import MCPServer
+
+from meaco_mcp.controller import MeacoController, run_sync
+from meaco_mcp.http_auth import BearerTokenMiddleware, required_mcp_token
+from meaco_mcp.validation import ValidationError
+
+_controller: MeacoController | None = None
+
+
+def _get_controller() -> MeacoController:
+    global _controller
+    if _controller is None:
+        _controller = MeacoController()
+    return _controller
+
+
+def _tool_error(exc: Exception) -> str:
+    if isinstance(exc, ValidationError):
+        return str(exc)
+    if isinstance(exc, (ConnectionError, ValueError)):
+        return str(exc)
+    return f"Meaco error: {exc}"
+
+
+mcp = MCPServer("meaco-aretetwo")
+
+
+@mcp.tool()
+async def get_status() -> dict[str, Any]:
+    """Power, mode, humidity, child lock, timers, and decoded faults (incl. tank_full)."""
+    try:
+        return await run_sync(_get_controller().get_status_sync)
+    except Exception as exc:
+        return {"error": _tool_error(exc)}
+
+
+@mcp.tool()
+async def set_power(on: bool) -> str:
+    try:
+        return await run_sync(_get_controller().set_power_sync, on)
+    except Exception as exc:
+        return _tool_error(exc)
+
+
+@mcp.tool()
+async def set_mode(
+    mode: str,
+) -> str:
+    """smart_humidity | laundry | night | purify."""
+    try:
+        return await run_sync(_get_controller().set_mode_sync, mode)
+    except Exception as exc:
+        return _tool_error(exc)
+
+
+@mcp.tool()
+async def set_target_humidity(percent: int) -> str:
+    """Target 35–70 % in steps of 5."""
+    try:
+        return await run_sync(_get_controller().set_target_humidity_sync, percent)
+    except Exception as exc:
+        return _tool_error(exc)
+
+
+@mcp.tool()
+async def set_child_lock(on: bool) -> str:
+    try:
+        return await run_sync(_get_controller().set_child_lock_sync, on)
+    except Exception as exc:
+        return _tool_error(exc)
+
+
+@mcp.tool()
+async def set_off_timer(hours: int) -> str:
+    """0–24 hours; 0 cancels the off countdown (DP 17)."""
+    try:
+        return await run_sync(_get_controller().set_off_timer_sync, hours)
+    except Exception as exc:
+        return _tool_error(exc)
+
+
+@mcp.tool()
+async def set_on_timer(hours: int) -> str:
+    """0–24 hours; 0 cancels the on timer (DP 101)."""
+    try:
+        return await run_sync(_get_controller().set_on_timer_sync, hours)
+    except Exception as exc:
+        return _tool_error(exc)
+
+
+def main_stdio() -> None:
+    mcp.run(transport="stdio")
+
+
+def main_http() -> None:
+    import asyncio
+
+    import uvicorn
+
+    host = os.environ.get("MCP_HOST", "127.0.0.1")
+    port = int(os.environ.get("MCP_PORT", "8002"))
+    token = required_mcp_token()
+    path = os.environ.get("MCP_HTTP_PATH", "/mcp")
+    app = mcp.streamable_http_app(
+        streamable_http_path=path,
+        json_response=True,
+        stateless_http=True,
+        host=host,
+    )
+    app.add_middleware(BearerTokenMiddleware, token=token)
+
+    async def _run() -> None:
+        config = uvicorn.Config(app, host=host, port=port, log_level="info")
+        await uvicorn.Server(config).serve()
+
+    asyncio.run(_run())
+
+
+if __name__ == "__main__":
+    transport = os.environ.get("MCP_TRANSPORT", "http")
+    if transport == "stdio":
+        main_stdio()
+    else:
+        main_http()
