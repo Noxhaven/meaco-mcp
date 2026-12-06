@@ -5,6 +5,7 @@ load_dotenv_preserve() {
   [[ -f "$dotenv" ]] || return 0
   local line key val
   while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line%$'\r'}"
     case "$line" in
       ''|\#*) continue ;;
       *=*)
@@ -12,7 +13,7 @@ load_dotenv_preserve() {
         val="${line#*=}"
         key="${key%"${key##*[![:space:]]}"}"
         key="${key#"${key%%[![:space:]]*}"}"
-        if [[ -z "$key" ]]; then
+        if [[ ! "$key" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
           continue
         fi
         if [[ -z "$val" ]]; then
