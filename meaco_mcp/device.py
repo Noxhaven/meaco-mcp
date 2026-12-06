@@ -183,6 +183,14 @@ def configure_device(device: TuyaLike) -> TuyaLike:
     return device
 
 
+def _create_device(
+    dev_id: str, address: str, local_key: str, version: float
+) -> TuyaLike:
+    device = tinytuya.Device(dev_id, address, local_key, version=version)
+    device.set_version(version)
+    return configure_device(device)
+
+
 def connect_device() -> TuyaLike:
     dev_id, local_key, host, version = resolve_credentials()
     if not host:
@@ -197,9 +205,7 @@ def connect_device() -> TuyaLike:
 
     last_err: Exception | None = None
     for ver in versions:
-        device = tinytuya.Device(dev_id, address, local_key, version=ver)
-        device.set_version(ver)
-        configure_device(device)
+        device = _create_device(dev_id, address, local_key, ver)
         try:
             payload = device.status()
         except Exception as exc:
@@ -208,11 +214,7 @@ def connect_device() -> TuyaLike:
             continue
         if _status_ok(payload):
             close_device(device)
-            # Return a fresh client. The probe status() above can leave a
-            # half-closed Tuya socket, and callers do their own I/O.
-            ready = tinytuya.Device(dev_id, address, local_key, version=ver)
-            ready.set_version(ver)
-            return configure_device(ready)
+            return _create_device(dev_id, address, local_key, ver)
         last_err = RuntimeError(str(payload_error(payload) or "unknown"))
         close_device(device)
 

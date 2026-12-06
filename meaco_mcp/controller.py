@@ -1,15 +1,15 @@
 from __future__ import annotations
 
 import asyncio
-import time
 import threading
-from typing import Any, Callable, TypeVar
+import time
+from collections.abc import Callable
+from typing import Any, TypeVar
 
 from meaco_mcp import device as device_mod
 from meaco_mcp.dps import MODE_TO_DPS
 from meaco_mcp.status import map_status
 from meaco_mcp.validation import (
-    ValidationError,
     parse_mode,
     parse_target_humidity,
     parse_timer_hours,
@@ -17,8 +17,8 @@ from meaco_mcp.validation import (
 
 DeviceFactory = Callable[[], device_mod.TuyaLike]
 T = TypeVar("T")
-RETRY_ATTEMPTS = 3
-RETRY_DELAYS = (0.3, 0.8, 1.6)
+RETRY_DELAYS = (0.3, 0.8)
+RETRY_ATTEMPTS = len(RETRY_DELAYS) + 1
 
 
 class MeacoController:
@@ -29,19 +29,22 @@ class MeacoController:
     def _run_with_retry(self, fn: Callable[[device_mod.TuyaLike], T]) -> T:
         last_err: Exception | None = None
         for attempt in range(RETRY_ATTEMPTS):
-            dev: device_mod.TuyaLike | None = None
             try:
                 with self._lock:
-                    dev = self._factory()
-                    return fn(dev)
+                    dev: device_mod.TuyaLike | None = None
+                    try:
+                        dev = self._factory()
+                        return fn(dev)
+                    finally:
+                        device_mod.close_device(dev)
+            except ValueError:
+                raise
             except ConnectionError as exc:
                 last_err = exc
             except Exception as exc:
                 last_err = ConnectionError(
                     f"{device_mod.CONNECT_MESSAGE} ({exc.__class__.__name__})"
                 )
-            finally:
-                device_mod.close_device(dev)
             if attempt < RETRY_ATTEMPTS - 1:
                 time.sleep(RETRY_DELAYS[attempt])
         if last_err is not None:
