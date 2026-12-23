@@ -4,6 +4,7 @@ import os
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 
 from meaco_mcp.controller import MeacoController, run_sync
 from meaco_mcp.http_auth import BearerTokenMiddleware, required_mcp_token
@@ -19,10 +20,10 @@ def _get_controller() -> MeacoController:
     return _controller
 
 
-def _tool_error(exc: Exception) -> str:
+def _tool_error(exc: Exception) -> ToolError:
     if isinstance(exc, (ConnectionError, ValueError)):
-        return str(exc)
-    return f"Meaco error: {exc}"
+        return ToolError(str(exc))
+    return ToolError(f"Meaco error: {exc}")
 
 
 mcp = MCPServer("meaco-aretetwo")
@@ -34,7 +35,7 @@ async def get_status() -> dict[str, Any]:
     try:
         return await run_sync(_get_controller().get_status_sync)
     except Exception as exc:
-        return {"error": _tool_error(exc)}
+        raise _tool_error(exc) from exc
 
 
 @mcp.tool()
@@ -42,7 +43,7 @@ async def set_power(on: BoolInput) -> str:
     try:
         return await run_sync(_get_controller().set_power_sync, on)
     except Exception as exc:
-        return _tool_error(exc)
+        raise _tool_error(exc) from exc
 
 
 @mcp.tool()
@@ -51,7 +52,7 @@ async def set_mode(mode: ModeInput) -> str:
     try:
         return await run_sync(_get_controller().set_mode_sync, mode)
     except Exception as exc:
-        return _tool_error(exc)
+        raise _tool_error(exc) from exc
 
 
 @mcp.tool()
@@ -60,7 +61,7 @@ async def set_target_humidity(percent: HumidityInput) -> str:
     try:
         return await run_sync(_get_controller().set_target_humidity_sync, percent)
     except Exception as exc:
-        return _tool_error(exc)
+        raise _tool_error(exc) from exc
 
 
 @mcp.tool()
@@ -68,7 +69,7 @@ async def set_child_lock(on: BoolInput) -> str:
     try:
         return await run_sync(_get_controller().set_child_lock_sync, on)
     except Exception as exc:
-        return _tool_error(exc)
+        raise _tool_error(exc) from exc
 
 
 @mcp.tool()
@@ -77,7 +78,7 @@ async def set_off_timer(hours: TimerHoursInput) -> str:
     try:
         return await run_sync(_get_controller().set_off_timer_sync, hours)
     except Exception as exc:
-        return _tool_error(exc)
+        raise _tool_error(exc) from exc
 
 
 @mcp.tool()
@@ -86,7 +87,7 @@ async def set_on_timer(hours: TimerHoursInput) -> str:
     try:
         return await run_sync(_get_controller().set_on_timer_sync, hours)
     except Exception as exc:
-        return _tool_error(exc)
+        raise _tool_error(exc) from exc
 
 
 def main_stdio() -> None:
