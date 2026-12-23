@@ -27,6 +27,7 @@ class BearerTokenMiddleware(BaseHTTPMiddleware):
         header = request.headers.get("authorization", "")
         if not header.lower().startswith("bearer "):
             return JSONResponse({"error": "Missing Bearer token"}, status_code=401)
-        if not hmac.compare_digest(header[7:].strip(), self._token):
+        provided = header[7:].strip()
+        if not hmac.compare_digest(provided.encode("utf-8"), self._token.encode("utf-8")):
             return JSONResponse({"error": "Invalid token"}, status_code=401)
         return await call_next(request)

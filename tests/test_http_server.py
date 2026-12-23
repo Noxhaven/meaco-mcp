@@ -49,6 +49,48 @@ def test_required_mcp_token_trims_valid_value(monkeypatch: pytest.MonkeyPatch) -
     assert required_mcp_token() == "my-secret"
 
 
+async def _asgi_get(app: Starlette, authorization: str | None) -> int:
+    headers: list[tuple[bytes, bytes]] = []
+    if authorization is not None:
+        headers.append((b"authorization", authorization.encode("latin-1")))
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/",
+        "raw_path": b"/",
+        "query_string": b"",
+        "headers": headers,
+        "client": ("127.0.0.1", 123),
+        "server": ("127.0.0.1", 80),
+    }
+    status_code = 0
+
+    async def receive() -> dict[str, object]:
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    async def send(message: dict[str, object]) -> None:
+        nonlocal status_code
+        if message["type"] == "http.response.start":
+            status = message["status"]
+            assert isinstance(status, int)
+            status_code = status
+
+    await app(scope, receive, send)
+    return status_code
+
+
+@pytest.mark.asyncio
+async def test_bearer_accepts_non_ascii_token() -> None:
+    token = "sécret"
+    app = Starlette(routes=[Route("/", _ok)])
+    app.add_middleware(BearerTokenMiddleware, token=token)
+    assert await _asgi_get(app, f"Bearer {token}") == 200
+    assert await _asgi_get(app, "Bearer wrong") == 401
+
+
 @pytest.mark.asyncio
 async def test_tools_list(monkeypatch):
     monkeypatch.setenv("MCP_AUTH_TOKEN", "t")
